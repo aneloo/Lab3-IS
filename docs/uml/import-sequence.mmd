@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant S as ImportService (координатор)
+    participant H as ImportHistoryService (журнал)
+    participant M as ImportFileStorage → MinIO
+    participant W as TransactionWorker
+    participant DB as PostgreSQL
+
+    U->>S: importFile(name, bytes, user)
+    S->>H: start() [REQUIRES_NEW]
+    H->>DB: INSERT import_operation (IN_PROGRESS, file PENDING), COMMIT
+    S->>S: разбор и проверка формата JSON
+    Note over S,DB: Фаза 1 — подготовка
+    S->>M: prepare(): PUT staging/import-N.json
+    S->>W: execute(SERIALIZABLE, writeAll) [REQUIRES_NEW]
+    W->>DB: проверки, INSERT всех объектов, flush
+    W->>H: markSuccess() [MANDATORY]
+    Note over W,DB: точка принятия решения
+    W->>DB: COMMIT (объекты и статус SUCCESS вместе)
+    Note over S,DB: Фаза 2 — фиксация
+    S->>M: commit(): COPY staging → imports/import-N.json, DELETE staging
+    S->>H: markFileStored() [REQUIRES_NEW]
+    alt ошибка до коммита БД (валидация, уникальность, RuntimeException, БД/MinIO недоступны)
+        W-->>S: откат транзакции БД
+        S->>M: rollback(): DELETE staging/import-N.json
+        S->>H: markFailed(file ABSENT) [REQUIRES_NEW]
+    end
+    alt сбой после коммита БД или отказ при откате
+        S-->>S: операция остаётся с file PENDING
+        Note over S,DB: ImportRecoveryService раз в 30 с: SUCCESS+PENDING → commit файла,<br/>FAILED+PENDING → удалить staging, зависший IN_PROGRESS → FAILED и удалить staging
+    end
+    S-->>U: ImportResultDto, ссылка на файл в истории

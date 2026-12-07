@@ -1,0 +1,48 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui"
+                template="/WEB-INF/templates/layout.xhtml">
+
+    <ui:define name="title">Пользователи</ui:define>
+
+    <ui:define name="content">
+        <h:form id="usersForm">
+            <p:messages id="messages" closable="true"/>
+            <p class="muted">Администратор видит историю импорта всех пользователей и назначает роли.
+                Если в системе нет ни одного администратора, им становится следующий зарегистрированный пользователь.
+                Снять роль с последнего администратора нельзя.</p>
+            <div class="card">
+                <p:dataTable id="users" value="#{usersController.users}" var="u" size="small" stripedRows="true"
+                             paginator="true" rows="20" paginatorPosition="bottom" emptyMessage="Нет пользователей">
+                    <p:column headerText="ID" width="70">#{u.id()}</p:column>
+                    <p:column headerText="Логин" filterBy="#{u.username()}" filterMatchMode="contains" sortBy="#{u.username()}">
+                        #{u.username()}
+                        <h:outputText styleClass="muted" value=" (вы)" rendered="#{u.username() eq usersController.currentUser}"/>
+                    </p:column>
+                    <p:column headerText="Роль" width="120">
+                        <span class="status-tag role-#{u.role()}">#{msg['role.'+=u.role()]}</span>
+                    </p:column>
+                    <p:column headerText="Зарегистрирован">
+                        <h:outputText value="#{u.createdAt()}">
+                            <f:convertDateTime type="localDateTime" pattern="dd.MM.yyyy HH:mm"/>
+                        </h:outputText>
+                    </p:column>
+                    <p:column headerText="Действия" width="220">
+                        <p:commandButton value="Сделать админом" icon="pi pi-star" styleClass="ui-button-flat"
+                                         rendered="#{u.role() == 'USER'}" process="@this"
+                                         action="#{usersController.makeAdmin(u.id())}" update="@form"/>
+                        <p:commandButton value="Снять админа" icon="pi pi-star-fill"
+                                         styleClass="ui-button-flat ui-button-warning"
+                                         rendered="#{u.role() == 'ADMIN'}" process="@this"
+                                         action="#{usersController.makeUser(u.id())}" update="@form :menuForm">
+                            <p:confirm header="Смена роли" icon="pi pi-exclamation-triangle"
+                                       message="Снять роль администратора с «#{u.username()}»?"/>
+                        </p:commandButton>
+                    </p:column>
+                </p:dataTable>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

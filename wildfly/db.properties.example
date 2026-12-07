@@ -1,0 +1,7 @@
+db.url=jdbc:postgresql://pg:5432/studs
+db.user=s******
+db.password=пароль
+s3.endpoint=http://localhost:19000
+s3.access.key=minioadmin
+s3.secret.key=длинный-пароль-minio
+s3.bucket=bookcreatures-imports

@@ -1,0 +1,43 @@
+embed-server --server-config=standalone.xml --std-out=discard
+
+if (outcome == success) of /subsystem=datasources/data-source=BookCreaturesDS:read-resource
+    data-source remove --name=BookCreaturesDS
+end-if
+
+if (outcome == success) of /system-property=druid.url:read-resource
+    /system-property=druid.url:remove
+end-if
+/system-property=druid.url:add(value=${db.url})
+
+if (outcome == success) of /system-property=druid.username:read-resource
+    /system-property=druid.username:remove
+end-if
+/system-property=druid.username:add(value=${db.user})
+
+if (outcome == success) of /system-property=druid.password:read-resource
+    /system-property=druid.password:remove
+end-if
+/system-property=druid.password:add(value=${db.password})
+
+if (outcome == success) of /system-property=bookcreatures.s3.endpoint:read-resource
+    /system-property=bookcreatures.s3.endpoint:remove
+end-if
+/system-property=bookcreatures.s3.endpoint:add(value=${s3.endpoint})
+
+if (outcome == success) of /system-property=bookcreatures.s3.access-key:read-resource
+    /system-property=bookcreatures.s3.access-key:remove
+end-if
+/system-property=bookcreatures.s3.access-key:add(value=${s3.access.key})
+
+if (outcome == success) of /system-property=bookcreatures.s3.secret-key:read-resource
+    /system-property=bookcreatures.s3.secret-key:remove
+end-if
+/system-property=bookcreatures.s3.secret-key:add(value=${s3.secret.key})
+
+if (outcome == success) of /system-property=bookcreatures.s3.bucket:read-resource
+    /system-property=bookcreatures.s3.bucket:remove
+end-if
+/system-property=bookcreatures.s3.bucket:add(value=${s3.bucket})
+
+echo Готово: параметры БД (пул Druid) и MinIO записаны в системные свойства WildFly
+stop-embedded-server

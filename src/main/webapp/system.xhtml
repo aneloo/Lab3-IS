@@ -1,0 +1,68 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui"
+                template="/WEB-INF/templates/layout.xhtml">
+
+    <ui:define name="title">Система</ui:define>
+
+    <ui:define name="content">
+        <h:form id="systemForm">
+            <p:messages id="messages" closable="true"/>
+            <p:poll interval="5" listener="#{systemController.refresh}" update="pool cache" global="false"/>
+
+            <div class="card">
+                <h2>Пул соединений Druid</h2>
+                <h:panelGrid id="pool" columns="2" styleClass="stats-grid" rendered="#{systemController.status.pool() != null}">
+                    <h:outputText value="Пул"/><h:outputText value="#{systemController.status.pool().name()} · #{systemController.status.pool().url()}"/>
+                    <h:outputText value="Активные / свободные"/><h:outputText value="#{systemController.status.pool().active()} / #{systemController.status.pool().idle()} (максимум #{systemController.status.pool().maxActive()}, пик #{systemController.status.pool().activePeak()})"/>
+                    <h:outputText value="Ожидают соединения"/><h:outputText value="#{systemController.status.pool().waitingThreads()}"/>
+                    <h:outputText value="Физических открыто / закрыто"/><h:outputText value="#{systemController.status.pool().created()} / #{systemController.status.pool().destroyed()}"/>
+                    <h:outputText value="Выдано / возвращено"/><h:outputText value="#{systemController.status.pool().borrowed()} / #{systemController.status.pool().returned()}"/>
+                    <h:outputText value="Ошибок подключения"/><h:outputText value="#{systemController.status.pool().connectErrors()}"/>
+                </h:panelGrid>
+            </div>
+
+            <div class="card">
+                <h2>L2-кэш JPA (Ehcache)</h2>
+                <p:dataTable id="cache" value="#{systemController.status.cache()}" var="r" size="small" stripedRows="true">
+                    <p:column headerText="Регион">#{r.region()}</p:column>
+                    <p:column headerText="Записей">#{r.entries()}</p:column>
+                    <p:column headerText="Hits">#{r.hits()}</p:column>
+                    <p:column headerText="Misses">#{r.misses()}</p:column>
+                    <p:column headerText="Hit, %">
+                        <h:outputText value="#{r.hitPercentage()}"><f:convertNumber maxFractionDigits="1"/></h:outputText>
+                    </p:column>
+                    <p:column headerText="Puts">#{r.puts()}</p:column>
+                    <p:column headerText="Удалений">#{r.removals()}</p:column>
+                    <p:column headerText="Вытеснений">#{r.evictions()}</p:column>
+                    <p:column headerText="Истекло">#{r.expirations()}</p:column>
+                </p:dataTable>
+                <div class="toolbar">
+                    <p:commandButton value="#{systemController.status.cacheStatisticsLogging() ? 'Выключить логирование статистики' : 'Включить логирование статистики'}"
+                                     icon="pi pi-file-edit" action="#{systemController.toggleCacheLogging}" update="@form"/>
+                    <p:commandButton value="Сбросить статистику" icon="pi pi-refresh" styleClass="ui-button-outlined"
+                                     action="#{systemController.clearCacheStatistics}" update="@form"/>
+                    <p:commandButton value="Очистить L2-кэш" icon="pi pi-trash" styleClass="ui-button-outlined ui-button-warning"
+                                     action="#{systemController.evictCache}" update="@form"/>
+                    <h:outputText styleClass="muted" value="#{systemController.status.cacheStatisticsLogging() ? 'Hits/misses каждого вызова сервиса пишутся в server.log' : 'Логирование выключено'}"/>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Распределённая транзакция импорта</h2>
+                <p class="muted">Хранилище файлов: #{systemController.status.storage()}.
+                    Режим имитации сбоя действует на все импорты, пока его не выключат.</p>
+                <div class="toolbar">
+                    <p:selectOneMenu value="#{systemController.fault}" style="min-width:30rem">
+                        <f:selectItems value="#{systemController.faultPoints}" var="f" itemValue="#{f}" itemLabel="#{msg['fault.'+=f]}"/>
+                    </p:selectOneMenu>
+                    <p:commandButton value="Применить" icon="pi pi-check" action="#{systemController.applyFault}" update="@form"/>
+                    <p:commandButton value="Восстановить незавершённые импорты" icon="pi pi-replay" styleClass="ui-button-outlined"
+                                     action="#{systemController.recoverImports}" update="@form"/>
+                </div>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

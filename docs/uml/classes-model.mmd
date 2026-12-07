@@ -1,0 +1,94 @@
+classDiagram
+    direction LR
+    class BookCreature {
+        -long id
+        -String name
+        -Coordinates coordinates
+        -LocalDateTime creationDate
+        -int age
+        -BookCreatureType creatureType
+        -MagicCity creatureLocation
+        -Integer attackLevel
+        -Float defenseLevel
+        -Ring ring
+        -long version
+    }
+    class Coordinates {
+        -Long id
+        -Double x
+        -Float y
+        -long version
+    }
+    class MagicCity {
+        -Long id
+        -String name
+        -Double area
+        -Long population
+        -LocalDate establishmentDate
+        -BookCreatureType governor
+        -Boolean capital
+        -Integer populationDensity
+        -long version
+    }
+    class Ring {
+        -Long id
+        -String name
+        -int weight
+        -long version
+    }
+    class BookCreatureType {
+        <<enumeration>>
+        HOBBIT
+        ELF
+        HUMAN
+        GOLLUM
+    }
+    class AppUser {
+        -Long id
+        -String username
+        -String passwordHash
+        -UserRole role
+        -LocalDateTime createdAt
+        +isAdmin() boolean
+    }
+    class UserRole {
+        <<enumeration>>
+        USER
+        ADMIN
+    }
+    class ImportOperation {
+        -Long id
+        -AppUser user
+        -ImportStatus status
+        -String fileName
+        -LocalDateTime startedAt
+        -LocalDateTime finishedAt
+        -Integer addedCount
+        -String errorMessage
+        -FileState fileState
+        +markSuccess(int)
+        +markFileStored()
+        +markFileAbsent()
+        +markFailed(String, boolean)
+    }
+    class ImportStatus {
+        <<enumeration>>
+        IN_PROGRESS
+        SUCCESS
+        FAILED
+    }
+    class FileState {
+        <<enumeration>>
+        PENDING
+        STORED
+        ABSENT
+    }
+    BookCreature "*" --> "1" Coordinates : coordinates
+    BookCreature "*" --> "1" MagicCity : creatureLocation
+    BookCreature "0..1" --> "0..1" Ring : ring
+    BookCreature ..> BookCreatureType
+    MagicCity ..> BookCreatureType : governor
+    AppUser ..> UserRole : role
+    ImportOperation "*" --> "1" AppUser : user
+    ImportOperation ..> ImportStatus : status
+    ImportOperation ..> FileState : fileState

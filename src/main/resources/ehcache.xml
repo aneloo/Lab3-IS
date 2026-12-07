@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns="http://www.ehcache.org/v3"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.ehcache.org/v3 http://www.ehcache.org/schema/ehcache-core-3.10.xsd">
+
+    <cache-template name="entity">
+        <key-type>java.lang.Object</key-type>
+        <value-type>org.eclipse.persistence.internal.identitymaps.CacheKey</value-type>
+        <expiry>
+            <ttl unit="minutes">30</ttl>
+        </expiry>
+        <eviction-advisor>ru.itmo.is.lab3.cache.CacheKeyEvictionAdvisor</eviction-advisor>
+        <heap unit="entries">5000</heap>
+    </cache-template>
+
+    <cache alias="BookCreature" uses-template="entity">
+        <heap unit="entries">10000</heap>
+    </cache>
+    <cache alias="Coordinates" uses-template="entity">
+        <heap unit="entries">10000</heap>
+    </cache>
+    <cache alias="MagicCity" uses-template="entity"/>
+    <cache alias="Ring" uses-template="entity"/>
+    <cache alias="AppUser" uses-template="entity">
+        <expiry>
+            <tti unit="minutes">10</tti>
+        </expiry>
+        <heap unit="entries">500</heap>
+    </cache>
+</config>

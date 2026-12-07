@@ -1,0 +1,129 @@
+classDiagram
+    direction TB
+    class ImportController {
+        <<ViewScoped>>
+        -ImportResultDto lastResult
+        +upload(FileUploadEvent)
+        +download(long) StreamedContent
+        +getHistory() ImportHistoryLazyModel
+    }
+    class ImportHistoryLazyModel {
+        +load() List~ImportOperationDto~
+        +count() int
+    }
+    class UsersController {
+        <<ViewScoped>>
+        +makeAdmin(long)
+        +makeUser(long)
+    }
+    class ImportResource {
+        <<JAX-RS>>
+        +importFile(String, InputStream) Response
+        +file(long) Response
+        +list(int, int) PageDto
+    }
+    class ImportService {
+        <<Stateless EJB, координатор 2PC>>
+        +importFile(String, byte[], String) ImportResultDto
+        +downloadFile(long, String) StoredFileDto
+        -prepareFile(long, byte[])
+        -writeAll(List, long, String) int
+        -commitFile(long)
+        -abort(long, String, String)
+    }
+    class ImportHistoryService {
+        <<Stateless EJB, журнал координатора>>
+        +start(String, String) long
+        +markSuccess(long, int, String)
+        +markFileStored(long)
+        +markFileDiscarded(long)
+        +markFailed(long, String, String, boolean)
+        +abandon(long, String) boolean
+        +findPendingFileIds(LocalDateTime) List~Long~
+        +requireDownloadable(long, String) ImportOperationDto
+        +findPage(String, int, int) List~ImportOperationDto~
+    }
+    class ImportFileStorage {
+        <<ApplicationScoped, участник MinIO>>
+        +prepare(long, byte[])
+        +commit(long)
+        +rollback(long)
+        +read(long) byte[]
+    }
+    class S3Client {
+        +put(String, String, byte[], String)
+        +copy(String, String, String) boolean
+        +delete(String, String)
+        +get(String, String) byte[]
+    }
+    class ImportRecoveryService {
+        <<Singleton, Startup, Schedule 30 с>>
+        +recoverPending()
+        +recover(long) boolean
+    }
+    class FaultInjection {
+        <<static>>
+        +check(FaultPoint)
+        +isDatabaseDown() boolean
+    }
+    class CreatureJsonParser {
+        <<ApplicationScoped>>
+        +parseFile(byte[], int) List~BookCreatureDto~
+        +parseCreature(String) BookCreatureDto
+    }
+    class UserService {
+        <<Stateless EJB>>
+        +findAll(String) List~UserDto~
+        +changeRole(long, UserRole, String) UserDto
+    }
+    class AuthService {
+        <<Stateless EJB>>
+        +register(String, String, String) UserDto
+        +authenticate(String, String) UserDto
+    }
+    class CreatureFactory {
+        <<ApplicationScoped>>
+    }
+    class CreatureValidator {
+        <<ApplicationScoped>>
+    }
+    class UniquenessService {
+        <<ApplicationScoped>>
+    }
+    class TransactionRunner {
+        <<Stateless EJB>>
+    }
+    class ImportOperationRepository {
+        <<ApplicationScoped>>
+        +findByIdForUpdate(long) Optional~ImportOperation~
+        +findPendingFileIds(LocalDateTime) List~Long~
+        +findPage(Long, int, int) List~ImportOperation~
+        +count(Long) long
+    }
+    class ImportOperationMapper {
+        <<MapStruct>>
+        +toDto(ImportOperation) ImportOperationDto
+    }
+
+    ImportController --> ImportService
+    ImportController --> ImportHistoryLazyModel
+    ImportHistoryLazyModel --> ImportHistoryService
+    ImportResource --> ImportService
+    ImportResource --> ImportHistoryService
+    UsersController --> UserService
+    ImportService --> CreatureJsonParser
+    ImportService --> ImportHistoryService
+    ImportService --> CreatureFactory
+    ImportService --> CreatureValidator
+    ImportService --> UniquenessService
+    ImportService --> TransactionRunner
+    ImportService --> ImportFileStorage
+    ImportService --> ImportRecoveryService
+    ImportService ..> FaultInjection
+    ImportFileStorage --> S3Client
+    ImportRecoveryService --> ImportHistoryService
+    ImportRecoveryService --> ImportFileStorage
+    UserService --> TransactionRunner
+    AuthService --> TransactionRunner
+    ImportHistoryService --> ImportOperationRepository
+    ImportHistoryService --> ImportOperationMapper

@@ -1,0 +1,126 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui"
+                template="/WEB-INF/templates/layout.xhtml">
+
+    <ui:define name="title">Импорт персонажей</ui:define>
+
+    <ui:define name="content">
+        <h:form id="importForm" enctype="multipart/form-data">
+            <p:messages id="messages" closable="true"/>
+
+            <div class="card">
+                <h2>Загрузка файла</h2>
+                <p class="muted">
+                    Файл в формате JSON (UTF-8): массив записей, вложенные объекты задаются в той же записи.
+                    Все записи добавляются в одной транзакции: при любой ошибке не создаётся ни один объект.
+                    Файл сохраняется в MinIO только вместе с добавленными объектами (двухфазная фиксация).
+                    <h:outputLink value="#{request.contextPath}/samples/creatures-sample.json" target="_blank">
+                        Пример файла
+                    </h:outputLink>
+                </p>
+                <p:fileUpload id="upload" listener="#{importController.upload}" mode="advanced" multiple="false"
+                              auto="false" dragDropSupport="true"
+                              label="Выбрать файл" uploadLabel="Импортировать" cancelLabel="Отмена"
+                              allowTypes="/(\.|\/)(json)$/" sizeLimit="#{importController.maxBytes}"
+                              invalidFileMessage="Допускаются только файлы .json"
+                              invalidSizeMessage="Файл слишком большой"
+                              update="messages result :historyForm:history"/>
+
+                <details class="format-help">
+                    <summary>Описание формата</summary>
+<pre>[
+  {
+    "name": "Frodo Baggins",            // строка, не пустая, уникальна без учёта регистра
+    "age": 50,                          // целое &gt; 0, обязательно
+    "creatureType": "HOBBIT",           // HOBBIT | ELF | HUMAN | GOLLUM
+    "attackLevel": 3,                   // целое &gt; 0 или null
+    "defenseLevel": 7.5,                // число &gt; 0 или null
+    "coordinates": { "x": 10.5, "y": -3.25 },   // пара (x, y) уникальна в системе
+    "creatureLocation": {
+      "name": "Hobbiton", "area": 12.5, "population": 3000,
+      "establishmentDate": "1601-03-15",       // ГГГГ-ММ-ДД или null
+      "governor": "HOBBIT", "capital": false,   // одна столица на правителя
+      "populationDensity": 240                 // целое &gt; 0 или null
+    },
+    "ring": { "name": "Sting", "weight": 3 }   // необязательно (null или нет поля)
+  }
+]</pre>
+                    <p class="muted">Поля id и creationDate задавать нельзя: они генерируются автоматически.
+                        Комментарии в примере выше только для пояснения, в JSON их быть не должно.</p>
+                </details>
+            </div>
+
+            <p:outputPanel id="result">
+                <h:panelGroup styleClass="card" layout="block" rendered="#{importController.lastResult != null}">
+                    <h2>Результат: операция ##{importController.lastResult.operationId()}
+                        <h:outputText value=" (#{importController.lastFileName})" rendered="#{importController.lastFileName != null}"/>
+                    </h2>
+                    <h:panelGroup rendered="#{importController.lastResult.success}">
+                        <span class="status-tag status-SUCCESS">#{msg['importStatus.SUCCESS']}</span>
+                        Добавлено объектов: <b>#{importController.lastResult.addedCount()}</b>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{not importController.lastResult.success}">
+                        <span class="status-tag status-FAILED">#{msg['importStatus.FAILED']}</span>
+                        Ни один объект не создан. Исправьте ошибки и загрузите файл снова.
+                        <ul class="error-list">
+                            <ui:repeat value="#{importController.lastResult.errors()}" var="e">
+                                <li>#{e}</li>
+                            </ui:repeat>
+                        </ul>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </p:outputPanel>
+        </h:form>
+
+        <h:form id="historyForm">
+            <p:remoteCommand name="refreshPage" process="@this" update="history" global="false"/>
+            <div class="card">
+                <h2>История импорта
+                    <h:outputText styleClass="muted history-scope"
+                                  value="#{userSession.admin ? '(все пользователи)' : '(только ваши операции)'}"/>
+                </h2>
+                <p:dataTable id="history" var="o" value="#{importController.history}" lazy="true"
+                             paginator="true" rows="10" rowsPerPageTemplate="10,20,50" paginatorPosition="bottom"
+                             currentPageReportTemplate="{startRecord}–{endRecord} из {totalRecords}"
+                             paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                             emptyMessage="Операций импорта пока нет" size="small" stripedRows="true">
+                    <p:column style="width:2rem">
+                        <p:rowToggler rendered="#{o.errorMessage() != null}"/>
+                    </p:column>
+                    <p:column headerText="ID операции" width="110">#{o.id()}</p:column>
+                    <p:column headerText="Статус" width="130">
+                        <span class="status-tag status-#{o.status()}">#{msg['importStatus.'+=o.status()]}</span>
+                    </p:column>
+                    <p:column headerText="Пользователь">#{o.username()}</p:column>
+                    <p:column headerText="Файл">
+                        <p:commandLink ajax="false" rendered="#{o.fileAvailable()}" title="Скачать файл из MinIO">
+                            <i class="pi pi-download"/> #{o.fileName()}
+                            <p:fileDownload value="#{importController.download(o.id())}"/>
+                        </p:commandLink>
+                        <h:outputText value="#{o.fileName()}" rendered="#{not o.fileAvailable()}"/>
+                    </p:column>
+                    <p:column headerText="Начало">
+                        <h:outputText value="#{o.startedAt()}">
+                            <f:convertDateTime type="localDateTime" pattern="dd.MM.yyyy HH:mm:ss"/>
+                        </h:outputText>
+                    </p:column>
+                    <p:column headerText="Окончание">
+                        <h:outputText value="#{o.finishedAt()}">
+                            <f:convertDateTime type="localDateTime" pattern="dd.MM.yyyy HH:mm:ss"/>
+                        </h:outputText>
+                    </p:column>
+                    <p:column headerText="Добавлено объектов" width="160">
+                        <h:outputText value="#{o.addedCount()}" rendered="#{o.addedCount() != null}"/>
+                        <h:outputText styleClass="muted" value="—" rendered="#{o.addedCount() == null}"/>
+                    </p:column>
+                    <p:rowExpansion>
+                        <pre class="error-details">#{o.errorMessage()}</pre>
+                    </p:rowExpansion>
+                </p:dataTable>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

@@ -1,0 +1,67 @@
+flowchart TB
+    browser["Браузер<br/>Facelets-страницы: index, create, view, special,<br/>related, import, users, system, login, register"]
+    jmeter["Apache JMeter<br/>HTTP + JSON"]
+    subgraph war["is-lab3.war · WildFly · Jakarta EE 10"]
+        direction TB
+        subgraph webpkg["«package» web"]
+            direction LR
+            controller["controller<br/>CreatureTableController, CreateCreatureController,<br/>EditCreatureController, ViewCreatureController,<br/>SpecialOperationsController, RelatedObjectsController,<br/>ImportController, UsersController, SystemController, LoginController"]
+            rest["rest (JAX-RS)<br/>CreatureResource, ImportResource, AuthResource,<br/>UserResource, SystemResource, ExceptionMapper"]
+            form["form<br/>CreatureForm, CreatureFormMapper,<br/>CreatureFormOptionsLoader, FormOptions"]
+            webmodel["model<br/>CreatureLazyModel, ImportHistoryLazyModel"]
+            error["error<br/>FacesExceptionHandler"]
+            message["message<br/>FacesMessages"]
+        end
+        security["«package» security<br/>AuthFilter, UserSession, PasswordHasher"]
+        dto["«package» dto<br/>BookCreatureDto, CreatureRequest, RelationLink, ImportResultDto,<br/>ImportOperationDto, StoredFileDto, SystemStatusDto ..."]
+        parser["«package» parser<br/>CreatureJsonParser (JSON-P)"]
+        service["«package» service<br/>BookCreatureService, CreatureDeletionService, CreatureFactory,<br/>RelatedObjectResolver, CreatureValidator, UniquenessService,<br/>ImportService (координатор 2PC), ImportHistoryService, ImportRecoveryService,<br/>UserService, AuthService, RelatedObjectsService, SpecialOperationsService,<br/>MonitoringService, CreatureQueryTranslator"]
+        storage["«package» storage<br/>ImportFileStorage (участник 2PC), S3Client (SigV4)"]
+        fault["«package» fault<br/>FaultInjection, FaultPoint"]
+        transaction["«package» transaction<br/>TransactionRunner, TransactionWorker,<br/>IsolationLevel, TransactionFailures"]
+        cache["«package» cache<br/>EhcacheIdentityMap, EhcacheBackedMap, EntityCaches,<br/>CacheStatisticsInterceptor, CacheStatisticsLogging"]
+        datasource["«package» datasource<br/>DruidPool, JtaDataSource, TransactionBoundConnection"]
+        config["«package» config<br/>AppSettings, EclipseLinkCustomizer, InfrastructureLifecycle"]
+        exception["«package» exception<br/>BusinessException и наследники,<br/>PersistenceErrorTranslator"]
+        mapper["«package» mapper<br/>MapStruct-мапперы"]
+        event["«package» event<br/>ChangeEvent"]
+        push["«package» push<br/>ChangeNotifier (Faces WebSocket)"]
+        repository["«package» repository<br/>BookCreatureRepository, RelatedObjectsRepository, UserRepository,<br/>ImportOperationRepository, TransactionSettingsRepository"]
+        model["«package» model<br/>BookCreature, Coordinates, MagicCity, Ring, AppUser, ImportOperation"]
+        domain["«package» domain<br/>BookCreatureType, UserRole, ImportStatus, FileState"]
+        eclipselink["EclipseLink (JPA)<br/>общий кэш L2"]
+    end
+    db[("PostgreSQL<br/>pg:5432/studs")]
+    minio[("MinIO (S3)<br/>bucket bookcreatures-imports")]
+    narayana["Narayana JTA<br/>(WildFly)"]
+
+    browser -- "HTTP / AJAX" --> controller
+    jmeter -- "REST /api" --> rest
+    push -- "WebSocket" --> browser
+    security --> webpkg
+    webpkg --> service
+    webpkg --> dto
+    error --> exception
+    service --> dto
+    service --> parser
+    service --> mapper
+    service --> repository
+    service --> transaction
+    service --> storage
+    service --> fault
+    service -. "@LogCacheStatistics" .-> cache
+    service -. "CDI-событие" .-> event
+    event --> push
+    transaction --> datasource
+    mapper --> model
+    repository --> eclipselink
+    eclipselink --> model
+    config -- "SessionCustomizer" --> eclipselink
+    config --> datasource
+    config --> cache
+    eclipselink -- "identity map" --> cache
+    eclipselink -- "соединения" --> datasource
+    datasource -- "enlistResource" --> narayana
+    datasource -- "JDBC, пул Druid" --> db
+    storage -- "S3 REST" --> minio
+    model --> domain

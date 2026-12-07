@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+
+    <persistence-unit name="bookCreaturesPU" transaction-type="JTA">
+        <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
+
+        <class>ru.itmo.is.lab3.model.BookCreature</class>
+        <class>ru.itmo.is.lab3.model.Coordinates</class>
+        <class>ru.itmo.is.lab3.model.MagicCity</class>
+        <class>ru.itmo.is.lab3.model.Ring</class>
+        <class>ru.itmo.is.lab3.model.AppUser</class>
+        <class>ru.itmo.is.lab3.model.ImportOperation</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+
+        <shared-cache-mode>ENABLE_SELECTIVE</shared-cache-mode>
+        <validation-mode>CALLBACK</validation-mode>
+
+        <properties>
+
+            <property name="jboss.as.jpa.providerModule" value="application"/>
+            <property name="eclipselink.target-server" value="WildFly"/>
+            <property name="eclipselink.target-database" value="PostgreSQL"/>
+            <property name="eclipselink.weaving" value="false"/>
+
+            <property name="eclipselink.session.customizer" value="ru.itmo.is.lab3.config.EclipseLinkCustomizer"/>
+            <property name="eclipselink.jdbc.batch-writing" value="JDBC"/>
+
+            <property name="jakarta.persistence.schema-generation.database.action" value="create"/>
+            <property name="jakarta.persistence.schema-generation.create-source" value="script"/>
+            <property name="jakarta.persistence.schema-generation.create-script-source" value="META-INF/sql/create.sql"/>
+
+            <property name="eclipselink.logging.logger" value="JavaLogger"/>
+            <property name="eclipselink.logging.level" value="INFO"/>
+            <property name="eclipselink.logging.level.sql" value="INFO"/>
+        </properties>
+    </persistence-unit>
+</persistence>

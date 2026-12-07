@@ -1,0 +1,84 @@
+classDiagram
+    direction TB
+    class EclipseLinkCustomizer {
+        <<SessionCustomizer>>
+        +customize(Session)
+    }
+    class DruidPool {
+        <<static>>
+        +get() DruidDataSource
+        +peek() DruidDataSource
+        +close()
+    }
+    class JtaDataSource {
+        <<DataSource>>
+        +ISOLATION_KEY
+        +getConnection() Connection
+    }
+    class TransactionBoundConnection {
+        <<XAResource, Synchronization>>
+        -Connection physical
+        +commit(Xid, boolean)
+        +rollback(Xid)
+        +afterCompletion(int)
+    }
+    class DruidDataSource {
+        <<Druid>>
+    }
+    class EhcacheIdentityMap {
+        <<FullIdentityMap>>
+    }
+    class EhcacheBackedMap {
+        <<ConcurrentMap>>
+    }
+    class EntityCaches {
+        <<static>>
+        +cache(String) Cache
+        +statistics(String) CacheStatistics
+    }
+    class CacheKeyEvictionAdvisor {
+        <<EvictionAdvisor>>
+    }
+    class CacheStatisticsInterceptor {
+        <<CDI Interceptor>>
+        +log(InvocationContext) Object
+    }
+    class CacheStatisticsLogging {
+        <<ApplicationScoped>>
+        -boolean enabled
+    }
+    class MonitoringService {
+        <<ApplicationScoped>>
+        +status() SystemStatusDto
+        +setCacheStatisticsLogging(boolean)
+        +evictCache()
+        +setFault(FaultPoint)
+        +recoverImports() int
+    }
+    class SystemController {
+        <<ViewScoped>>
+    }
+    class SystemResource {
+        <<JAX-RS>>
+    }
+    class TransactionWorker {
+        <<Stateless EJB, REQUIRES_NEW>>
+        +execute(IsolationLevel, Supplier) T
+    }
+
+    EclipseLinkCustomizer --> JtaDataSource : JNDIConnector
+    EclipseLinkCustomizer --> EhcacheIdentityMap : identityMapClass
+    JtaDataSource --> DruidDataSource
+    DruidPool --> DruidDataSource
+    JtaDataSource --> TransactionBoundConnection : enlist
+    TransactionWorker ..> JtaDataSource : уровень изоляции через TSR
+    EhcacheIdentityMap --> EhcacheBackedMap
+    EhcacheBackedMap --> EntityCaches : Ehcache Cache
+    EntityCaches ..> CacheKeyEvictionAdvisor : ehcache.xml
+    CacheStatisticsInterceptor --> CacheStatisticsLogging
+    CacheStatisticsInterceptor --> EntityCaches
+    MonitoringService --> DruidPool
+    MonitoringService --> EntityCaches
+    MonitoringService --> CacheStatisticsLogging
+    SystemController --> MonitoringService
+    SystemResource --> MonitoringService

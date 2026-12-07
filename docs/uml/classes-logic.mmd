@@ -1,0 +1,120 @@
+classDiagram
+    direction TB
+    class CreateCreatureController {
+        <<ViewScoped>>
+        -CreatureForm form
+        +save() String
+    }
+    class EditCreatureController {
+        <<ViewScoped>>
+        -CreatureForm form
+        +open(long)
+        +save(String)
+    }
+    class CreatureFormMapper {
+        <<ApplicationScoped>>
+        +toEditForm(BookCreatureDto) CreatureForm
+        +toRequest(CreatureForm) CreatureRequest
+    }
+    class CreatureTableController {
+        <<ViewScoped>>
+        +delete(long)
+    }
+    class CreatureResource {
+        <<JAX-RS>>
+        +create(InputStream) Response
+        +update(long, Long, InputStream) BookCreatureDto
+        +delete(long) Response
+    }
+    class FacesExceptionHandler {
+        +handle()
+    }
+    class BookCreatureService {
+        <<Stateless EJB>>
+        +findPage(CreatureQuery) List~BookCreatureDto~
+        +getById(long) BookCreatureDto
+        +create(CreatureRequest, String) BookCreatureDto
+        +update(long, CreatureRequest, String) BookCreatureDto
+        +replace(long, Long, BookCreatureDto, String) BookCreatureDto
+    }
+    class CreatureDeletionService {
+        <<Stateless EJB>>
+        +delete(long, String)
+        +removeWithOrphans(List~BookCreature~)
+    }
+    class CreatureFactory {
+        <<ApplicationScoped>>
+        +create(CreatureRequest, LocalDateTime) BookCreature
+    }
+    class RelatedObjectResolver {
+        <<ApplicationScoped>>
+        +resolveCoordinates(RelationLink, Coordinates) Coordinates
+        +resolveCity(RelationLink, MagicCity) MagicCity
+        +resolveRing(RelationLink, Ring, Long) Ring
+        +persistNew(BookCreature)
+    }
+    class CreatureValidator {
+        <<ApplicationScoped>>
+        +validate(BookCreature)
+        +describeViolations(BookCreature) List~String~
+    }
+    class UniquenessService {
+        <<ApplicationScoped>>
+        +check(BookCreature, boolean, boolean)
+        +findViolations(List~BookCreature~) List~String~
+    }
+    class TransactionRunner {
+        <<Stateless EJB, NOT_SUPPORTED>>
+        +uniqueCheckedWrite(Supplier) T
+        +lockingWrite(Supplier) T
+    }
+    class TransactionWorker {
+        <<Stateless EJB, REQUIRES_NEW>>
+        +execute(IsolationLevel, Supplier) T
+    }
+    class BookCreatureMapper {
+        <<MapStruct>>
+        +toDto(BookCreature) BookCreatureDto
+        +updateFields(BookCreatureDto, BookCreature)
+    }
+    class PersistenceErrorTranslator {
+        <<Interceptor>>
+        +translate(InvocationContext) Object
+    }
+    class BusinessException {
+        <<ApplicationException>>
+        +getMessages() List~String~
+    }
+    class BookCreatureRepository {
+        <<ApplicationScoped>>
+        +findPage(CreatureCriteria) List~BookCreature~
+        +findByIdForUpdate(long) Optional~BookCreature~
+        +findByNameKeys(Collection) List~CreatureRef~
+    }
+    class ChangeNotifier {
+        <<ApplicationScoped>>
+        +onChange(ChangeEvent)
+    }
+
+    CreateCreatureController --> CreatureFormMapper
+    EditCreatureController --> CreatureFormMapper
+    CreateCreatureController --> BookCreatureService
+    EditCreatureController --> BookCreatureService
+    CreatureTableController --> CreatureDeletionService
+    CreatureResource --> BookCreatureService
+    CreatureResource --> CreatureDeletionService
+    BookCreatureService --> TransactionRunner
+    CreatureDeletionService --> TransactionRunner
+    TransactionRunner --> TransactionWorker
+    BookCreatureService --> CreatureFactory
+    BookCreatureService --> RelatedObjectResolver
+    BookCreatureService --> CreatureValidator
+    BookCreatureService --> UniquenessService
+    BookCreatureService --> BookCreatureMapper
+    BookCreatureService --> BookCreatureRepository
+    CreatureFactory --> RelatedObjectResolver
+    UniquenessService --> BookCreatureRepository
+    CreatureDeletionService --> BookCreatureRepository
+    PersistenceErrorTranslator ..> BusinessException : creates
+    FacesExceptionHandler ..> BusinessException : shows messages
+    BookCreatureService ..> ChangeNotifier : ChangeEvent after commit

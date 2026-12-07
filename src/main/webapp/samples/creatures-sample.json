@@ -1,0 +1,55 @@
+[
+  {
+    "name": "Frodo Baggins",
+    "age": 50,
+    "creatureType": "HOBBIT",
+    "attackLevel": 3,
+    "defenseLevel": 7.5,
+    "coordinates": { "x": 10.5, "y": -3.25 },
+    "creatureLocation": {
+      "name": "Hobbiton",
+      "area": 12.5,
+      "population": 3000,
+      "establishmentDate": "1601-03-15",
+      "governor": "HOBBIT",
+      "capital": false,
+      "populationDensity": 240
+    },
+    "ring": { "name": "The One Ring", "weight": 10 }
+  },
+  {
+    "name": "Legolas",
+    "age": 2931,
+    "creatureType": "ELF",
+    "attackLevel": 95,
+    "defenseLevel": 60,
+    "coordinates": { "x": 200, "y": 45.5 },
+    "creatureLocation": {
+      "name": "Mirkwood",
+      "area": 5400.75,
+      "population": 12000,
+      "establishmentDate": null,
+      "governor": "ELF",
+      "capital": false,
+      "populationDensity": null
+    },
+    "ring": null
+  },
+  {
+    "name": "Aragorn",
+    "age": 87,
+    "creatureType": "HUMAN",
+    "attackLevel": 90,
+    "defenseLevel": 80.25,
+    "coordinates": { "x": -15, "y": 120 },
+    "creatureLocation": {
+      "name": "Minas Tirith",
+      "area": 950,
+      "population": 85000,
+      "establishmentDate": "1000-01-01",
+      "governor": "HUMAN",
+      "capital": false,
+      "populationDensity": 89
+    }
+  }
+]
